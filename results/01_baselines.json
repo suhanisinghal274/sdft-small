@@ -1,0 +1,26 @@
+{
+  "quick_run": false,
+  "n_train": 1000,
+  "n_eval": 97,
+  "n_held": 100,
+  "lr": 5e-05,
+  "teacher_check": {
+    "without_demo": 0.1,
+    "with_demo": 0.29
+  },
+  "base": {
+    "tool_acc": 0.1958762886597938,
+    "mmlu": 0.47017543859649125,
+    "hellaswag": 0.455,
+    "ifeval": 0.18,
+    "prior_avg": 0.36839181286549705
+  },
+  "sft": {
+    "tool_acc": 0.29896907216494845,
+    "mmlu": 0.47368421052631576,
+    "hellaswag": 0.475,
+    "ifeval": 0.18,
+    "prior_avg": 0.3762280701754386
+  },
+  "source": "Kaggle T4, 13 Dec 2026 (values copied from run output; 5 example generations omitted)"
+}

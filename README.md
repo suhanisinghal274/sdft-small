@@ -3,7 +3,7 @@
 **Can a 0.5B model learn tool use without forgetting what it already knew?**
 A small-scale reproduction of Self-Distillation Fine-Tuning (SDFT) on a free 16 GB T4 GPU.
 
-> Status: spec (11 Dec 2026). Results will be added here as they come in.
+> Status: baselines done (13 Dec 2026). SDFT run next.
 
 ## Question
 
@@ -46,11 +46,20 @@ Measured with lm-evaluation-harness through the chat template, the same harness 
 
 | | Tool-use accuracy | MMLU | HellaSwag | IFEval | Prior-ability score | GPU time |
 |---|---|---|---|---|---|---|
-| Base | | | | | | – |
-| SFT | | | | | | |
+| Base | 0.196 | 0.470 | 0.455 | 0.180 | 0.368 | – |
+| SFT | 0.299 | 0.474 | 0.475 | 0.180 | 0.376 | ~10 min |
 | SDFT | | | | | | |
 
 Plus **one plot**: tool-use accuracy (y) against prior-ability score (x), with one point per method. Up and to the right is best.
+
+## Day 1 findings (notebook 01, Kaggle T4)
+
+- **The teacher has signal at 0.5B.** On 100 held-out training examples, the base model scores **0.10 without** a demonstration and **0.29 with** one. The gap (+0.19) is well outside the noise (about ±0.11), so SDFT's teacher is meaningfully better than its student.
+- **SFT learned the skill.** Tool-use accuracy went 0.196 → 0.299 on the paper's 97 eval examples. That's +0.10, close to the noise band (about ±0.12) with this few examples. The base model often invents API responses or picks the wrong tool; the SFT model gives one clean `Action` / `Action Input`, and most remaining misses are argument details.
+- **SFT did not measurably forget.** Prior-ability score 0.368 → 0.376 (MMLU 0.470 → 0.474, HellaSwag 0.455 → 0.475, IFEval 0.180 → 0.180). With LoRA r=16, 1 epoch and 1,000 examples, SFT barely touched general ability.
+- **What that means for SDFT:** there's little forgetting left for SDFT to prevent in this setup. The SDFT comparison will mostly be about new-skill accuracy, unless a stronger SFT setting (more epochs, more data) produces measurable forgetting. That's worth testing too.
+- **Scorer check:** the official scoring logic marks 95% of the official training demonstrations correct; the rest are multi-step answers it's strict about.
+- **Changed from the spec:** learning rate 5e-5 instead of 1e-5, because a related GRPO run in the learning repo showed small learning rates barely move LoRA.
 
 ## Fair-comparison rules
 
