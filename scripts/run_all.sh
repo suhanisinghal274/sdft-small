@@ -23,7 +23,7 @@ python -c "import torch; assert torch.cuda.is_available(), 'torch has no CUDA'; 
 # 3. Run each notebook on one GPU; results/*.json are written by the notebooks themselves.
 export CUDA_VISIBLE_DEVICES=0 MPLBACKEND=Agg PYTHONUNBUFFERED=1
 mkdir -p results logs
-for nb in ${@:-01_data_and_baselines}; do
+for nb in ${@:-01_data_and_baselines 02_sdft 03_sft_strong}; do
   t0=$(date +%s)
   python "src/$nb.py" > "logs/$nb.log" 2>&1; code=$?
   echo "== $nb exit $code ($(( ($(date +%s) - t0) / 60 )) min)"
