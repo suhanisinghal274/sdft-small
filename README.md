@@ -3,7 +3,7 @@
 **Can a 0.5B model learn tool use without forgetting what it already knew?**
 A small-scale reproduction of Self-Distillation Fine-Tuning (SDFT) on a free 16 GB T4 GPU.
 
-> Status: baselines done (13 Dec 2026). SDFT run next.
+> Status: baselines and SDFT (forward KL) done (14 Dec 2026). Stronger-SFT forgetting test next.
 
 ## Question
 
@@ -48,7 +48,7 @@ Measured with lm-evaluation-harness through the chat template, the same harness 
 |---|---|---|---|---|---|---|
 | Base | 0.196 | 0.470 | 0.455 | 0.180 | 0.368 | – |
 | SFT | 0.299 | 0.474 | 0.475 | 0.180 | 0.376 | ~10 min |
-| SDFT | | | | | | |
+| SDFT (forward KL) | 0.175 | 0.477 | 0.460 | 0.170 | 0.369 | ~103 min |
 
 Plus **one plot**: tool-use accuracy (y) against prior-ability score (x), with one point per method. Up and to the right is best.
 
@@ -60,6 +60,15 @@ Plus **one plot**: tool-use accuracy (y) against prior-ability score (x), with o
 - **What that means for SDFT:** there's little forgetting left for SDFT to prevent in this setup. The SDFT comparison will mostly be about new-skill accuracy, unless a stronger SFT setting (more epochs, more data) produces measurable forgetting. That's worth testing too.
 - **Scorer check:** the official scoring logic marks 95% of the official training demonstrations correct; the rest are multi-step answers it's strict about.
 - **Changed from the spec:** learning rate 5e-5 instead of 1e-5, because a related GRPO run in the learning repo showed small learning rates barely move LoRA.
+
+## Day 2 findings (notebook 02, Kaggle T4)
+
+- **SDFT did not learn the skill at 0.5B.** Tool-use accuracy was 0.175, against 0.196 for the base model and 0.299 for SFT. The drop from base is inside the noise (about ±0.12), so the fair reading is "no change": same 1,000 questions, same LoRA, same learning rate (5e-5) and same number of optimizer steps as SFT.
+- **SDFT did not forget either.** Prior-ability score was 0.369 against 0.368 for base (MMLU 0.477, HellaSwag 0.460, IFEval 0.170). But SFT didn't forget in this setup either, so SDFT's main selling point had nothing to show here.
+- **Why, probably:** the teacher's advantage at 0.5B is real but small (0.29 with a demonstration vs 0.10 without). Most of the student's own samples are wrong, and a teacher that is right less than a third of the time gives a weak, noisy target. This fits the paper, where SDFT already learned less than SFT at 3B.
+- **Cost:** SDFT took about 10x the GPU time of SFT (103 min vs ~10 min), almost all of it on-policy generation.
+- **Known gap:** the Kaggle session restarted right after the run, and `results/02_sdft.json` (loss curve and sample answers) was lost. The numbers above are copied from the run's printed table. The loss curve wasn't checked, so a too-weak training signal can't be fully ruled out.
+- **Next:** stronger SFT (all ~3,800 examples, 2 epochs) to test whether more SFT training causes forgetting. If it does, that's the setting where SDFT's forgetting advantage could show.
 
 ## Fair-comparison rules
 
