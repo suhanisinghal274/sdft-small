@@ -1,0 +1,14 @@
+{
+  "quick_run": false,
+  "n_train": 1000,
+  "train_seed": 1,
+  "lr": 5e-05,
+  "sft": {
+    "tool_acc": 0.28865979381443296,
+    "mmlu": 0.47368421052631576,
+    "hellaswag": 0.475,
+    "ifeval": 0.12,
+    "prior_avg": 0.35622807017543856
+  },
+  "minutes": 17.4
+}

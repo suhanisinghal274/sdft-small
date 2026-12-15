@@ -6,7 +6,8 @@ R = os.path.join(os.path.dirname(__file__), "..", "results")
 load = lambda f: json.load(open(os.path.join(R, f)))
 b = load("01_baselines.json")
 pts = [("Base", b["base"], "#7f7f7f", (-70, 10)),
-       ("SFT (1k, 1 epoch)", b["sft"], "#1f77b4", (8, -4)),
+       ("SFT seed 0 (1k, 1 epoch)", b["sft"], "#1f77b4", (8, -4)),
+       ("SFT seed 1", load("04_sft_seed1.json")["sft"], "#6baed6", (8, -14)),
        ("SFT strong (3.9k, 2 epochs)", load("03_sft_strong.json")["sft_strong"], "#d62728", (8, -4)),
        ("SDFT forward KL (1k)", load("02_sdft.json")["sdft"], "#2ca02c", (8, -18))]
 

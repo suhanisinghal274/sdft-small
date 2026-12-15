@@ -3,7 +3,7 @@
 **Can a 0.5B model learn tool use without forgetting what it already knew?**
 A small-scale reproduction of Self-Distillation Fine-Tuning (SDFT) on a free 16 GB T4 GPU.
 
-> Status: base, SFT, strong SFT and SDFT (forward KL) done (15 Dec 2026). **Short answer:** at 0.5B, SDFT neither learned the skill nor needed to protect anything; forgetting only appeared once SFT was pushed harder.
+> Status: base, SFT (2 seeds), strong SFT and SDFT (forward KL) done (15 Dec 2026). **Short answer:** at 0.5B, SDFT neither learned the skill nor needed to protect anything; forgetting only appeared once SFT was pushed harder.
 
 ## Question
 
@@ -47,13 +47,15 @@ Measured with lm-evaluation-harness through the chat template, the same harness 
 | | Tool-use accuracy | MMLU | HellaSwag | IFEval | Prior-ability score | GPU time |
 |---|---|---|---|---|---|---|
 | Base | 0.196 | 0.470 | 0.455 | 0.180 | 0.368 | – |
-| SFT | 0.299 | 0.474 | 0.475 | 0.180 | 0.376 | ~10 min |
+| SFT (seed 0) | 0.299 | 0.474 | 0.475 | 0.180 | 0.376 | ~10 min |
+| SFT (seed 1) | 0.289 | 0.474 | 0.475 | 0.120 | 0.356 | ~17 min* |
+| *SFT, mean of 2 seeds* | *0.294* | *0.474* | *0.475* | *0.150* | *0.366* | |
 | SFT strong (3,929 examples, 2 epochs) | **0.381** | 0.404 | 0.460 | 0.130 | 0.331 | ~51 min |
 | SDFT (forward KL) | 0.175 | 0.477 | 0.460 | 0.170 | 0.369 | ~103 min |
 
 ![Tool-use accuracy vs prior-ability score](results/tradeoff.png)
 
-Up and to the right is best. Made by `scripts/plot_results.py` from the files in `results/`.
+Up and to the right is best. Made by `scripts/plot_results.py` from the files in `results/`. The two light-SFT seeds sit 0.02 apart on the x-axis purely from IFEval noise, so treat x-axis gaps of about 0.02 or less as noise.
 
 ## Day 1 findings (notebook 01, Kaggle T4)
 
@@ -78,10 +80,19 @@ Up and to the right is best. Made by `scripts/plot_results.py` from the files in
 - **More SFT, more skill.** Training on all 3,929 usable examples for 2 epochs raised tool-use accuracy to **0.381** (base 0.196, light SFT 0.299).
 - **And now it forgets.** Prior-ability score fell 0.376 → **0.331**:
   - MMLU 0.474 → 0.404 (about −7 points; the noise on one score is about ±0.06 with 285 questions)
-  - IFEval 0.180 → 0.130 (−5 points, inside the noise of about ±0.09 with 100 prompts)
+  - IFEval 0.180 → 0.130 (−5 points). The second SFT seed shows this is noise: light SFT alone scored 0.180 and 0.120 on two seeds
   - HellaSwag 0.475 → 0.460 (flat)
 - **So the trade-off is real at 0.5B**, but only when SFT is pushed: the light run was free, the strong run bought +8 points of tool use with about −5 points of general ability.
 - **What this means for SDFT:** this strong setting is where SDFT's forgetting advantage could actually show. But SDFT didn't learn the skill even in the light setting, and a matched strong SDFT run (3,929 × 2 on-policy) would cost about 7 GPU hours on a T4. I'm not running it; the cheaper, more useful test is SDFT on Qwen2.5-1.5B, where the teacher should be stronger.
+
+## Day 4 check (notebook 04, second SFT seed)
+
+Same light SFT as notebook 01 (same 1,000 examples, LoRA, learning rate and steps); only the training seed changed.
+
+- **The SFT gain reproduces.** Tool-use accuracy 0.299 (seed 0) and 0.289 (seed 1): one question apart out of 97. Mean **0.294** vs base 0.196.
+- **MMLU and HellaSwag didn't move** between seeds (0.474 and 0.475 both times): light LoRA SFT barely touches them.
+- **IFEval did move: 0.180 → 0.120** with nothing changed but the seed. So IFEval on 100 prompts swings about 6 points from training randomness alone. Strong SFT's IFEval score (0.130) sits inside that range, so **MMLU (−7 points) is the forgetting signal to trust**, not IFEval.
+- \*Time includes model download and evals on a fresh Kaggle session.
 
 ## Bottom line
 
@@ -89,7 +100,8 @@ Up and to the right is best. Made by `scripts/plot_results.py` from the files in
 |---|---|
 | Does SDFT learn the new skill? | No: 0.175 vs 0.196 base (inside the noise) |
 | Does SDFT forget less than SFT? | Not testable in the light setting (neither forgot) |
-| Does SFT forget at all? | Only when pushed: prior score 0.376 → 0.331 at 3,929 × 2 epochs |
+| Does SFT forget at all? | Only when pushed: MMLU 0.474 → 0.404 at 3,929 × 2 epochs. IFEval moves just as much between two seeds of light SFT, so don't read it as forgetting |
+| Is the SFT gain real? | Yes: 0.299 and 0.289 on two seeds (mean 0.294 vs base 0.196) |
 | Cost | SDFT ~103 min vs SFT ~10 min for the same 1,000 questions |
 
 For a practitioner with a small model and a T4, plain SFT with a modest budget gives the better skill-vs-forgetting trade-off here. SDFT's benefits, as the paper reports, need a model that's already good at learning from an in-context example.
