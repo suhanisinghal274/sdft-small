@@ -1,0 +1,15 @@
+{
+  "quick_run": false,
+  "n_train": 1000,
+  "kl": "forward",
+  "lr": 5e-05,
+  "sdft": {
+    "tool_acc": 0.175,
+    "mmlu": 0.477,
+    "hellaswag": 0.46,
+    "ifeval": 0.17,
+    "prior_avg": 0.369
+  },
+  "minutes": 103,
+  "source": "Kaggle T4, 14 Dec 2026. Values copied from the printed results table (3 decimals); the original JSON with loss curve and examples was lost when the session restarted."
+}

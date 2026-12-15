@@ -3,7 +3,7 @@
 **Can a 0.5B model learn tool use without forgetting what it already knew?**
 A small-scale reproduction of Self-Distillation Fine-Tuning (SDFT) on a free 16 GB T4 GPU.
 
-> Status: baselines and SDFT (forward KL) done (14 Dec 2026). Stronger-SFT forgetting test next.
+> Status: base, SFT, strong SFT and SDFT (forward KL) done (15 Dec 2026). **Short answer:** at 0.5B, SDFT neither learned the skill nor needed to protect anything; forgetting only appeared once SFT was pushed harder.
 
 ## Question
 
@@ -48,9 +48,12 @@ Measured with lm-evaluation-harness through the chat template, the same harness 
 |---|---|---|---|---|---|---|
 | Base | 0.196 | 0.470 | 0.455 | 0.180 | 0.368 | – |
 | SFT | 0.299 | 0.474 | 0.475 | 0.180 | 0.376 | ~10 min |
+| SFT strong (3,929 examples, 2 epochs) | **0.381** | 0.404 | 0.460 | 0.130 | 0.331 | ~51 min |
 | SDFT (forward KL) | 0.175 | 0.477 | 0.460 | 0.170 | 0.369 | ~103 min |
 
-Plus **one plot**: tool-use accuracy (y) against prior-ability score (x), with one point per method. Up and to the right is best.
+![Tool-use accuracy vs prior-ability score](results/tradeoff.png)
+
+Up and to the right is best. Made by `scripts/plot_results.py` from the files in `results/`.
 
 ## Day 1 findings (notebook 01, Kaggle T4)
 
@@ -67,8 +70,29 @@ Plus **one plot**: tool-use accuracy (y) against prior-ability score (x), with o
 - **SDFT did not forget either.** Prior-ability score was 0.369 against 0.368 for base (MMLU 0.477, HellaSwag 0.460, IFEval 0.170). But SFT didn't forget in this setup either, so SDFT's main selling point had nothing to show here.
 - **Why, probably:** the teacher's advantage at 0.5B is real but small (0.29 with a demonstration vs 0.10 without). Most of the student's own samples are wrong, and a teacher that is right less than a third of the time gives a weak, noisy target. This fits the paper, where SDFT already learned less than SFT at 3B.
 - **Cost:** SDFT took about 10x the GPU time of SFT (103 min vs ~10 min), almost all of it on-policy generation.
-- **Known gap:** the Kaggle session restarted right after the run, and `results/02_sdft.json` (loss curve and sample answers) was lost. The numbers above are copied from the run's printed table. The loss curve wasn't checked, so a too-weak training signal can't be fully ruled out.
+- **Known gap:** the Kaggle session restarted right after the run, and `results/02_sdft.json` (loss curve and sample answers) was lost. The numbers above are copied from the run's printed table into `results/02_sdft.json`, which says so in its `source` field. The loss curve wasn't checked, so a too-weak training signal can't be fully ruled out.
 - **Next:** stronger SFT (all ~3,800 examples, 2 epochs) to test whether more SFT training causes forgetting. If it does, that's the setting where SDFT's forgetting advantage could show.
+
+## Day 3 findings (notebook 03, stronger SFT)
+
+- **More SFT, more skill.** Training on all 3,929 usable examples for 2 epochs raised tool-use accuracy to **0.381** (base 0.196, light SFT 0.299).
+- **And now it forgets.** Prior-ability score fell 0.376 → **0.331**:
+  - MMLU 0.474 → 0.404 (about −7 points; the noise on one score is about ±0.06 with 285 questions)
+  - IFEval 0.180 → 0.130 (−5 points, inside the noise of about ±0.09 with 100 prompts)
+  - HellaSwag 0.475 → 0.460 (flat)
+- **So the trade-off is real at 0.5B**, but only when SFT is pushed: the light run was free, the strong run bought +8 points of tool use with about −5 points of general ability.
+- **What this means for SDFT:** this strong setting is where SDFT's forgetting advantage could actually show. But SDFT didn't learn the skill even in the light setting, and a matched strong SDFT run (3,929 × 2 on-policy) would cost about 7 GPU hours on a T4. I'm not running it; the cheaper, more useful test is SDFT on Qwen2.5-1.5B, where the teacher should be stronger.
+
+## Bottom line
+
+| Question | Answer at 0.5B |
+|---|---|
+| Does SDFT learn the new skill? | No: 0.175 vs 0.196 base (inside the noise) |
+| Does SDFT forget less than SFT? | Not testable in the light setting (neither forgot) |
+| Does SFT forget at all? | Only when pushed: prior score 0.376 → 0.331 at 3,929 × 2 epochs |
+| Cost | SDFT ~103 min vs SFT ~10 min for the same 1,000 questions |
+
+For a practitioner with a small model and a T4, plain SFT with a modest budget gives the better skill-vs-forgetting trade-off here. SDFT's benefits, as the paper reports, need a model that's already good at learning from an in-context example.
 
 ## Fair-comparison rules
 
