@@ -3,6 +3,8 @@
 **Can a 0.5B model learn tool use without forgetting what it already knew?**
 A small-scale reproduction of Self-Distillation Fine-Tuning (SDFT) on a free 16 GB T4 GPU.
 
+**Write-up:** [LLM Post-Training From Scratch on a Free GPU: SFT, DPO, GRPO and Self-Distillation](https://medium.com/@singhal.suhani274/llm-post-training-from-scratch-on-a-free-gpu-sft-dpo-grpo-and-self-distillation-791550ffb17f) (Medium): the theory behind each method, worked examples, and what these results mean.
+
 > Status: base, SFT (2 seeds), strong SFT and SDFT (forward KL) done (15 Dec 2026). **Short answer:** at 0.5B, SDFT neither learned the skill nor needed to protect anything; forgetting only appeared once SFT was pushed harder.
 
 ## Question
