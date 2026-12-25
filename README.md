@@ -7,6 +7,18 @@ A small-scale reproduction of Self-Distillation Fine-Tuning (SDFT) on a free 16 
 
 > Status: base, SFT (2 seeds), strong SFT and SDFT (forward KL) done (15 Dec 2026). **Short answer:** at 0.5B, SDFT neither learned the skill nor needed to protect anything; forgetting only appeared once SFT was pushed harder.
 
+## Bottom line
+
+| Question | Answer at 0.5B |
+|---|---|
+| Does SDFT learn the new skill? | No: 0.175 vs 0.196 base (inside the noise) |
+| Does SDFT forget less than SFT? | Not testable in the light setting (neither forgot) |
+| Does SFT forget at all? | Only when pushed: MMLU 0.474 → 0.404 at 3,929 × 2 epochs. IFEval moves just as much between two seeds of light SFT, so don't read it as forgetting |
+| Is the SFT gain real? | Yes: 0.299 and 0.289 on two seeds (mean 0.294 vs base 0.196) |
+| Cost | SDFT ~103 min vs SFT ~10 min for the same 1,000 questions |
+
+For a practitioner with a small model and a T4, plain SFT with a modest budget gives the better skill-vs-forgetting trade-off here. SDFT's benefits, as the paper reports, need a model that's already good at learning from an in-context example.
+
 ## Question
 
 When we teach Qwen2.5-0.5B-Instruct a new skill (calling tools), does SDFT lose less general ability than plain supervised fine-tuning (SFT), and how much of the new skill does each method learn?
@@ -44,7 +56,7 @@ Measured with lm-evaluation-harness through the chat template, the same harness 
 
 **Prior-ability score** = the average of the three.
 
-## Results to report
+## Results
 
 | | Tool-use accuracy | MMLU | HellaSwag | IFEval | Prior-ability score | GPU time |
 |---|---|---|---|---|---|---|
@@ -96,55 +108,20 @@ Same light SFT as notebook 01 (same 1,000 examples, LoRA, learning rate and step
 - **IFEval did move: 0.180 → 0.120** with nothing changed but the seed. So IFEval on 100 prompts swings about 6 points from training randomness alone. Strong SFT's IFEval score (0.130) sits inside that range, so **MMLU (−7 points) is the forgetting signal to trust**, not IFEval.
 - \*Time includes model download and evals on a fresh Kaggle session.
 
-## Bottom line
-
-| Question | Answer at 0.5B |
-|---|---|
-| Does SDFT learn the new skill? | No: 0.175 vs 0.196 base (inside the noise) |
-| Does SDFT forget less than SFT? | Not testable in the light setting (neither forgot) |
-| Does SFT forget at all? | Only when pushed: MMLU 0.474 → 0.404 at 3,929 × 2 epochs. IFEval moves just as much between two seeds of light SFT, so don't read it as forgetting |
-| Is the SFT gain real? | Yes: 0.299 and 0.289 on two seeds (mean 0.294 vs base 0.196) |
-| Cost | SDFT ~103 min vs SFT ~10 min for the same 1,000 questions |
-
-For a practitioner with a small model and a T4, plain SFT with a modest budget gives the better skill-vs-forgetting trade-off here. SDFT's benefits, as the paper reports, need a model that's already good at learning from an in-context example.
-
 ## Fair-comparison rules
 
 - **Same data, same LoRA config, same number of optimizer steps** for SFT and SDFT.
 - **Hyperparameters:**
-  - learning rate 1e-5 (also try 5e-5 if time allows)
+  - learning rate 5e-5 (the original plan said 1e-5; see Day 1)
   - effective batch 16
   - 1 epoch
   - cosine schedule, 10 warmup steps
   - gradient clipping 1.0
   - max generation 512 tokens (the paper used 2048; shorter to fit a T4)
-- **Seeds:** two seeds for SFT and SDFT if compute allows. Report the spread.
+- **Seeds:** two for light SFT; one for SDFT and strong SFT, a limit of the free compute.
 - **Every number** comes from a saved JSON file.
 
-## Compute budget (Kaggle T4, 30 GPU hours a week)
-
-| Step | Estimate |
-|---|---|
-| SFT | ~15 min |
-| SDFT (generation + student and teacher forward passes) | ~1.5–2 h |
-| Evals | ~20 min per model |
-| **Total, including a second seed** | **under 8 GPU hours** |
-
-## Main risk, and the first check
-
-SDFT only helps if the **teacher with a demonstration answers better than the student without one**. A 0.5B model may be too weak at in-context learning for that.
-
-**Day-1 sanity check:** measure tool-use accuracy of the base model with and without the demonstration in its prompt.
-- **If they're about equal,** the teacher adds no signal and SDFT can't work at this size. Report that, and try Qwen2.5-1.5B as a stretch.
-
-## Timeline
-
-| Date | Work |
-|---|---|
-| 12 Dec | Data loading, eval scripts, the teacher sanity check, base and SFT baselines |
-| 13 Dec | `sdft.py`, plus a 200-step sanity run (loss falls, outputs stay readable) |
-| 14 Dec | Full SDFT run and evaluation |
-| 15 Dec | Second seed, the plot, write-up |
+Built with Claude (Anthropic) as an AI pair-programmer.
 
 ## Credit
 
